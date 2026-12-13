@@ -169,7 +169,7 @@ details>.body{padding:0 0 22px}
 @keyframes ride{from{transform:translateX(0)}to{transform:translateX(var(--run))}}
 @keyframes beltmove{to{stroke-dashoffset:-24}}
 @keyframes ping{0%{r:var(--r0);opacity:.7}100%{r:var(--r1);opacity:0}}
-.roll.hot>circle:first-child{stroke:var(--blue);stroke-width:3}.roll>circle:first-child{transition:stroke .15s}
+.podl{transition:opacity .2s}.roll.hot>circle:first-child{stroke:var(--blue);stroke-width:3}.roll>circle:first-child{transition:stroke .15s}
 .cursor{position:absolute;top:26px;bottom:40px;width:2px;background:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);border-radius:2px;pointer-events:none;z-index:1;will-change:transform}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.drawin{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease-out forwards}
 @keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}svg circle{transform-box:fill-box;transform-origin:center}.ping{animation:ping 1.8s ease-out infinite}
@@ -1082,17 +1082,24 @@ function renderConveyor() {
 // ---------------- the live lap: one clock moves the pod, the rollers, the belt and the scope cursor ----------------
 // x(t) follows the simulated crossing times, so a spike in the signal sits exactly under the roller that caused it
 function drawStrip(fk, elId = 'figStrip', sim = null, opt = {}) {
-  const el = $(elId), W = el.clientWidth || 700, n = P.N, m = 30, step = (W - 2 * m) / n, r = Math.max(6, Math.min(17, step * 0.28)), by = 70;
-  const scope = !!(opt.scope && sim), sh = scope ? 118 : 0, H = 160 + sh;
-  const xs = Array.from({ length:n }, (_, i) => m + step * (i + 0.5)), cy = by + 6 + r;
-  let s = `<line x1="${m - 12}" x2="${W - m + 12}" y1="${by}" y2="${by}" stroke="var(--belt)" stroke-width="10" stroke-linecap="round"/>`;
-  s += `<line class="beltdash" x1="${m - 8}" x2="${W - m + 8}" y1="${by}" y2="${by}" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-dasharray="12 12"/>`;
+  const el = $(elId), W = el.clientWidth || 700, n = P.N, by = 70;
+  // the belt is a closed loop: carry run on top, a pulley at each end, the return run underneath the roller labels
+  let m = 30, step, r, cy, yb, Rp, xL;
+  for (let k = 0; k < 4; k++) { step = (W - 2 * m) / n; r = Math.max(6, Math.min(17, step * 0.28)); cy = by + 6 + r; yb = cy + r + 32; Rp = (yb - by) / 2;
+    xL = m + step / 2 - r - 6 - Rp; if (xL - Rp >= 4) break; m += 4 - (xL - Rp); }
+  const xR = W - xL, pr = Rp - 5, Hs = yb + 44;
+  const scope = !!(opt.scope && sim), sh = scope ? 118 : 0, H = Hs + sh;
+  const xs = Array.from({ length:n }, (_, i) => m + step * (i + 0.5));
+  const loop = `M${xL} ${by}H${xR}A${Rp} ${Rp} 0 0 1 ${xR} ${yb}H${xL}A${Rp} ${Rp} 0 0 1 ${xL} ${by}Z`;
+  let s = `<path d="${loop}" fill="none" stroke="var(--belt)" stroke-width="10"/><path class="beltdash" d="${loop}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-dasharray="12 12"/>`;
+  for (const [px, nm] of [[xL, 'tail'], [xR, 'head']]) s += `<g class="pul" transform="translate(${px} ${by + Rp})"><circle r="${pr}" fill="var(--tint)" stroke="var(--grey2)" stroke-width="2"/><g class="spk"><line x1="${-pr + 4}" y1="0" x2="${pr - 4}" y2="0" stroke="var(--grey2)" stroke-width="2" stroke-linecap="round"/><line y1="${-pr + 4}" x1="0" y2="${pr - 4}" x2="0" stroke="var(--grey2)" stroke-width="2" stroke-linecap="round"/></g><title>${nm} pulley</title></g>`;
   for (let i = 0; i < n; i++) { const x = xs[i], bad = i === fk;
     if (bad) s += `<circle class="ping" cx="${x}" cy="${cy}" r="${r}" fill="none" stroke="var(--red)" stroke-width="2" style="--r0:${r}px;--r1:${r + 16}px"/>`;
     s += `<g class="roll" data-i="${i}" transform="translate(${x} ${cy})"><circle r="${r}" fill="${bad ? 'var(--red)' : 'var(--tint)'}" stroke="${bad ? 'var(--red)' : 'var(--grey2)'}" stroke-width="2"/>`
       + `<g class="spk"><line x1="0" y1="${-r + 3}" x2="0" y2="${r - 3}" stroke="${bad ? 'rgba(255,255,255,.75)' : 'var(--grey2)'}" stroke-width="2" stroke-linecap="round"/><circle r="${Math.max(2, r * 0.22)}" fill="${bad ? '#fff' : 'var(--grey2)'}"/></g></g>`;
     if (step > 22 || i % 2 === 0) s += `<text x="${x}" y="${cy + r + 18}" text-anchor="middle" font-size="12" fill="${bad ? 'var(--red)' : 'var(--grey)'}" font-weight="${bad ? 700 : 500}">${i + 1}</text>`; }
-  s += `<g class="podg"><rect x="${m}" y="${by - 21}" width="34" height="15" rx="5" fill="var(--blue)"/><circle cx="${m + 9}" cy="${by - 13.5}" r="2.5" fill="#fff"/><text x="${m + 17}" y="${by - 28}" text-anchor="middle" font-size="12" fill="var(--blue)" font-weight="700">pod</text></g>`;
+  s += `<g class="podg" transform="translate(${xs[0]} ${by})"><rect x="-9" y="-21" width="34" height="15" rx="5" fill="var(--blue)"/><circle cx="0" cy="-13.5" r="2.5" fill="#fff"/></g>`;
+  s += `<text class="podl" x="0" y="0" text-anchor="middle" font-size="12" fill="var(--blue)" font-weight="700" transform="translate(${xs[0] + 8} ${by - 28})">pod</text>`;
   if (fk >= 0) { const fx = xs[fk], lab = { bearing:'bearing fault', braked:'braked roller', seized:'seized roller' }[P.faultType], tw = lab.length * 6.6 + 16;
     s += `<rect x="${fx - tw / 2}" y="${by - 64}" width="${tw}" height="20" rx="10" fill="var(--red)"/><text x="${fx}" y="${by - 50}" text-anchor="middle" font-size="12" fill="#fff" font-weight="600">${esc(lab)}</text>`; }
   // time → x: piecewise linear through the crossings, extended at both ends with the mean spacing
@@ -1100,7 +1107,7 @@ function drawStrip(fk, elId = 'figStrip', sim = null, opt = {}) {
   if (sim && sim.cross && sim.cross.length === n) { const c = sim.cross, sl = (xs[n - 1] - xs[0]) / Math.max(1e-9, c[n - 1] - c[0]);
     tx = t => { if (t <= c[0]) return xs[0] - (c[0] - t) * sl; if (t >= c[n - 1]) return xs[n - 1] + (t - c[n - 1]) * sl;
       let k = 0; while (c[k + 1] < t) k++; return xs[k] + (t - c[k]) / (c[k + 1] - c[k]) * (xs[k + 1] - xs[k]); }; }
-  if (scope && tx) { const y0 = 160 + 6, ph = sh - 12, x0 = m - 12, x1 = W - m + 12, id = elId + 'Clip';
+  if (scope && tx) { const y0 = Hs + 6, ph = sh - 12, x0 = m - 12, x1 = W - m + 12, id = elId + 'Clip';
     const ys = sim.y, ts = sim.t; let lo = Infinity, hi = -Infinity; const k0 = ts.findIndex(t => t > 0.06); for (let k = k0; k < ys.length; k++) { const v = ys[k]; if (v < lo) lo = v; if (v > hi) hi = v; }
     const pad = 0.08 * (hi - lo || 1), ymap = v => y0 + 28 + (ph - 36) * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
     // min/max per pixel column keeps every spike visible at any width
@@ -1112,33 +1119,43 @@ function drawStrip(fk, elId = 'figStrip', sim = null, opt = {}) {
     s += `<path d="${d}" stroke="#62a0ff" stroke-opacity=".22" stroke-width="1.2" fill="none"/><path d="${d}" stroke="#62a0ff" stroke-width="1.3" fill="none" clip-path="url(#${id})"/>`;
     s += `<line class="scur" x1="0" x2="0" y1="${y0 + 4}" y2="${y0 + ph - 4}" stroke="#62a0ff" stroke-width="2" opacity=".9"/>`;
     s += `<text x="${x0 + 12}" y="${y0 + 18}" font-size="12" fill="#a3afbb">${W > 640 ? 'What the pod records: one spike per roller crossed' : 'Pod signal'}</text>`; }
-  s += `<text x="${W - m}" y="${160 - 4}" text-anchor="end" font-size="12" fill="var(--grey)">${P.N} rollers, ${fmt(P.s)} m apart, belt at ${fmt(P.v)} m/s${tx && W > 640 ? ' · hover or drag to move the pod' : ''}</text>`;
+  s += `<text x="${W - m}" y="${Hs - 4}" text-anchor="end" font-size="12" fill="var(--grey)">${P.N} rollers, ${fmt(P.s)} m apart, belt at ${fmt(P.v)} m/s${tx && W > 640 ? ' · hover or drag to move the pod' : ''}</text>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="conveyor strip: the pod rides the belt over ${P.N} rollers${fk >= 0 ? ', roller ' + (fk + 1) + ' is faulty' : ''}${scope ? ', with the signal it records underneath' : ''}">${s}</svg>`;
   el.style.minHeight = H + 'px';
   if (!tx) { live.drop(el); return; }
   const K = E.kin(P), spin = Array.from({ length:n }, (_, i) => i !== fk ? 1 : P.faultType === 'seized' ? 0 : P.faultType === 'braked' ? 1 - 0.4 * P.severity : 1);
-  live.add(el, { T:sim.T, cross:sim.cross, tx, m, xs, fr:K.fr, spin, shake:fk >= 0 && P.faultType === 'bearing' ? fk : -1, dashV:(xs[n - 1] - xs[0]) / (sim.cross[n - 1] - sim.cross[0]), scope:opt.cursor || null });
+  live.add(el, { T:sim.T, cross:sim.cross, tx, m, xs, by, yb, Rp, xL, xR, pr, fr:K.fr, spin, shake:fk >= 0 && P.faultType === 'bearing' ? fk : -1, dashV:(xs[n - 1] - xs[0]) / (sim.cross[n - 1] - sim.cross[0]), scope:opt.cursor || null });
 }
 const live = (() => {
   const L = new Map(); let raf = 0, last = 0;
   const seen = new IntersectionObserver(es => es.forEach(e => { const o = L.get(e.target); if (o) o.vis = e.isIntersecting; kick(); }));
-  function place(el, o) { const svg = el.firstElementChild; if (!svg) return; const t = o.t, x = o.tx(t);
-    let near = -1, lift = 0; o.cross.forEach((c, i) => { const d = Math.abs(t - c); if (d < 0.07) { near = i; lift = Math.max(lift, 4 * (1 - d / 0.07)); } });
-    const pod = svg.querySelector('.podg'); if (pod) pod.setAttribute('transform', `translate(${(x - o.m - 9).toFixed(1)} ${(-lift).toFixed(1)})`);
+  // position along the closed belt: u is the distance travelled from the tail pulley's top
+  function onLoop(o, u) { const Lt = o.xR - o.xL, La = Math.PI * o.Rp, Lt2 = 2 * Lt + 2 * La; u = ((u % Lt2) + Lt2) % Lt2;
+    if (u < Lt) return [o.xL + u, o.by, 0];
+    if (u < Lt + La) { const f = -Math.PI / 2 + (u - Lt) / o.Rp; return [o.xR + o.Rp * Math.cos(f), o.by + o.Rp + o.Rp * Math.sin(f), f * 180 / Math.PI + 90]; }
+    if (u < 2 * Lt + La) return [o.xR - (u - Lt - La), o.yb, 180];
+    const f = Math.PI / 2 + (u - 2 * Lt - La) / o.Rp; return [o.xL + o.Rp * Math.cos(f), o.by + o.Rp + o.Rp * Math.sin(f), f * 180 / Math.PI + 90]; }
+  function place(el, o) { const svg = el.firstElementChild; if (!svg) return; const t = o.t, top = t <= o.T, x = top ? o.tx(t) : o.tx(o.T);
+    const u = top ? x - o.xL : o.tx(o.T) - o.xL + o.dashV * (t - o.T), [px, py, rot] = onLoop(o, u);
+    let near = -1, lift = 0; if (top) o.cross.forEach((c, i) => { const d = Math.abs(t - c); if (d < 0.07) { near = i; lift = Math.max(lift, 4 * (1 - d / 0.07)); } });
+    const pod = svg.querySelector('.podg'); if (pod) pod.setAttribute('transform', `translate(${px.toFixed(1)} ${(py - lift).toFixed(1)}) rotate(${rot.toFixed(1)})`);
+    const pl = svg.querySelector('.podl'); if (pl) { const on = rot < 1 || rot > 359; pl.style.opacity = on ? 1 : 0; pl.setAttribute('transform', `translate(${(px + 8).toFixed(1)} ${(py - lift - 28).toFixed(1)})`); }
     svg.querySelectorAll('.roll').forEach(g => { const i = +g.dataset.i, sp = g.querySelector('.spk'), ang = (o.tAbs * o.fr / 5 * o.spin[i] * 360) % 360;
       sp.setAttribute('transform', `rotate(${ang.toFixed(1)})`); g.classList.toggle('hot', i === near);
       if (i === o.shake && !calm) { const j = () => ((Math.random() - 0.5) * 1.6).toFixed(2); g.firstElementChild.setAttribute('transform', `translate(${j()} ${j()})`); } });
+    const pa = (o.tAbs * o.dashV / o.pr * 180 / Math.PI) % 360; svg.querySelectorAll('.pul .spk').forEach(g => g.setAttribute('transform', `rotate(${pa.toFixed(1)})`));
     const dash = svg.querySelector('.beltdash'); if (dash) dash.setAttribute('stroke-dashoffset', (-(o.tAbs * o.dashV) % 24).toFixed(1));
     const clip = svg.querySelector('.sclip'); if (clip) clip.setAttribute('width', Math.max(0, x - +clip.getAttribute('x')).toFixed(1));
-    const cur = svg.querySelector('.scur'); if (cur) cur.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+    const cur = svg.querySelector('.scur'); if (cur) { cur.setAttribute('transform', `translate(${x.toFixed(1)} 0)`); cur.style.opacity = top ? 1 : 0; }
     if (o.scope) o.scope(t); }
   function frame(now) { raf = 0; const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; let any = false;
-    L.forEach((o, el) => { if (!o.vis || o.hold || !el.isConnected) return; o.t += dt * o.rate; o.tAbs += dt * o.rate; if (o.t > o.T) o.t -= o.T; place(el, o); any = true; });
+    L.forEach((o, el) => { if (!o.vis || o.hold || !el.isConnected) return; o.t += dt * o.rate; o.tAbs += dt * o.rate; if (o.t > o.Pt) o.t -= o.Pt; place(el, o); any = true; });
     if (any && !document.hidden) raf = requestAnimationFrame(frame); else last = 0; }
   function kick() { if (!raf && !calm) raf = requestAnimationFrame(frame); }
   document.addEventListener('visibilitychange', kick);
-  function add(el, o) { const prev = L.get(el); o.rate = o.T / Math.min(12, Math.max(4, o.T)); o.vis = prev ? prev.vis : true; o.hold = false;
-    o.t = calm ? o.cross[Math.max(0, o.shake >= 0 ? o.shake : 0)] : prev ? Math.min(prev.t, o.T) : 0; o.tAbs = prev ? prev.tAbs : o.t;
+  function add(el, o) { const prev = L.get(el); o.rate = o.T / Math.min(12, Math.max(4, o.T));
+    { const Ltot = 2 * (o.xR - o.xL) + 2 * Math.PI * o.Rp; o.Pt = o.T + (Ltot - (o.tx(o.T) - o.tx(0))) / o.dashV; } o.vis = prev ? prev.vis : true; o.hold = false;
+    o.t = calm ? o.cross[Math.max(0, o.shake >= 0 ? o.shake : 0)] : prev ? Math.min(prev.t, o.Pt) : 0; o.tAbs = prev ? prev.tAbs : o.t;
     if (!prev) { seen.observe(el); el.style.touchAction = 'pan-y';
       const scrub = e => { const q = L.get(el); if (!q) return; const svg = el.firstElementChild, b = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, x = (e.clientX - b.left) * vb.width / b.width;
         let lo = 0, hi = q.T; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (q.tx(mid) < x) lo = mid; else hi = mid; }
