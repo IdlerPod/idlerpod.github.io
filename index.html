@@ -809,7 +809,7 @@ function drawChart(el) {
   s += `<clipPath id="cp-${el.id}"><rect x="${m.l - 8}" y="${m.t - 8}" width="${pw + 16}" height="${ph + 16}"/></clipPath><g clip-path="url(#cp-${el.id})">`;
   for (const h of cfg.hlines || []) { const yy = (h.axis === 'y2' ? Y2 : Y)(h.y), hc = h.color || C.warn, tw = (h.label || '').length * 6.2 + 12;
     s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${yy}" y2="${yy}" stroke="${hc}" stroke-width="1.6" stroke-dasharray="6 5"/>` + (h.label ? `<rect x="${m.l + pw - tw - 2}" y="${yy - 9}" width="${tw}" height="18" rx="9" fill="${hc}"/><text x="${m.l + pw - 2 - tw / 2}" y="${yy + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f1720">${esc(h.label)}</text>` : ''); }
-  for (const vl of cfg.vlines || []) { if (vl.x < x0 || vl.x > x1) continue; const xx = X(vl.x); s += `<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${m.t + ph}" stroke="${vl.color || C.mute}" stroke-dasharray="4 4"/>` + (vl.label ? `<text x="${xx > m.l + pw * 0.72 ? xx - 4 : xx + 4}" text-anchor="${xx > m.l + pw * 0.72 ? 'end' : 'start'}" y="${m.t + ph - 6 - (vl.dy || 0)}" font-size="11" fill="${vl.color || C.mute}">${esc(vl.label)}</text>` : ''); }
+  for (const vl of cfg.vlines || []) { if (vl.x < x0 || vl.x > x1) continue; const xx = X(vl.x); s += `<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${m.t + ph}" stroke="${vl.color || C.mute}" stroke-dasharray="4 4"/>` + (vl.label ? `<text x="${xx > m.l + pw * 0.72 ? xx - 4 : xx + 4}" text-anchor="${xx > m.l + pw * 0.72 ? 'end' : 'start'}" y="${vl.top ? m.t + 14 + (vl.dy || 0) : m.t + ph - 6 - (vl.dy || 0)}" font-size="11" fill="${vl.color || C.mute}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${esc(vl.label)}</text>` : ''); }
   for (const se of cfg.series) {
     const YY = se.axis === 'y2' ? Y2 : Y, lg = se.axis === 'y2' ? cfg.y2.log : cfg.y.log; let d = '', pen = false;
     const pts = []; for (let i = 0; i < se.x.length; i++) { const xv = se.x[i], yvv = se.y[i]; if (!isFinite(xv) || !isFinite(yvv) || (cfg.x.log && xv <= 0) || (lg && yvv <= 0)) { pts.push(null); continue; } pts.push([X(xv), YY(yvv)]); }
@@ -949,7 +949,7 @@ function renderSensor() {
   const f = logspace(1, 20000, 400), hs = f.map(x => E.magSensor(x, S.f0, S.zeta)), hb = f.map(x => E.magBelt(x, P.fBelt, P.zBelt)), hr = f.map(x => E.magReadout(x, P.bw));
   chart($('figResp'), { title:'Frequency response', x:{ log:true, label:'Frequency (Hz)', min:1, max:20000 }, y:{ log:true, label:'Gain (×)', min:0.01, max:10 },
     bands:[{ x0:1, x1:200, label:'fault band', color:'var(--accentBg)', op:0.45 }],
-    vlines:[{ x:P.bw, label:'readout ' + fmt(P.bw) + ' Hz', color:C.ink }].concat(isFinite(S.f0) && S.f0 < 20000 ? [{ x:S.f0, label:'f0 ' + fmt(S.f0) + ' Hz', color:'var(--amberInk)', dy:16 }] : []),
+    vlines:[{ x:P.bw, label:'readout ' + fmt(P.bw) + ' Hz', color:C.ink, top:true }].concat(isFinite(S.f0) && S.f0 < 20000 ? [{ x:S.f0, label:'f0 ' + fmt(S.f0) + ' Hz', color:'var(--amberInk)', dy:16, top:true }] : []),
     series:[{ x:f, y:hb, color:C.input, name:'Belt', w:2.5 }, { x:f, y:hs, color:'var(--amber)', name:'Sensor', w:2.5 }, { x:f, y:hr, color:C.ink, name:'Readout filter', w:1.8, dash:'6 5' }, { x:f, y:f.map((_, i) => hb[i] * hs[i] * hr[i]), color:'var(--blue)', name:'Whole chain', w:3.2 }] });
   legend('legResp', [{ n:'Whole chain', c:'var(--blue)' }, { n:'Sensor element', c:'var(--amber)' }, { n:'Belt (Roos & Heyns shape)', c:'var(--grey2)' }, { n:'Readout filter', c:'var(--ink)', dash:1 }]);
   // inside
@@ -1241,7 +1241,7 @@ async function runSpecial(pre) {
   } else if (pre.special === 'laps') {
     $('swProg').textContent = 'simulating 120 laps…'; const r = await campaign(P, 120, n => { if (!tok.stop) $('swProg').textContent = `simulating lap ${n} / 120…`; }, tok); if (!r || tok.stop) return;
     const Ns = [1, 2, 3, 5, 8, 10, 15, 20, 30, 40, 60], ev = E.evaluate(r.rows, P, Ns, 300, 11, r.base), fk = P.faultType !== 'none', K = E.kin(P);
-    chart($('figSweep'), { title:'Laps', x:{ log:true, label:'Laps averaged', min:1, max:60 }, y:{ label:'Detection (%)', min:0, max:100 }, y2:{ label:'False alarms per 100 laps', min:0 }, vlines:[{ x:P.nAvg, label:'current', color:C.ink }],
+    chart($('figSweep'), { title:'Laps', x:{ log:true, label:'Laps averaged', min:1, max:60 }, y:{ label:'Detection (%)', min:0, max:100 }, y2:{ label:'False alarms per 100 laps', min:0 }, vlines:[{ x:P.nAvg, label:'current', color:C.ink, top:true }],
       series:(fk ? [{ x:Ns, y:ev.map(e => e.det * 100), color:C.out, name:'Detected %', dots:true }, { x:Ns, y:ev.map(e => e.loc * 100), color:C.ok, name:'Correct roller %', dots:true, dash:'6 4' }] : []).concat([{ x:Ns, y:ev.map(e => e.fa * 100), color:C.fault, axis:'y2', name:'False alarms', dots:true }]) });
     legend('legSweep', (fk ? [{ n:'Fault detected (%)', c:'var(--steel)' }, { n:'Correct roller (%)', c:'var(--ok)', dash:1 }] : []).concat([{ n:'False alarms per 100 laps (right)', c:'var(--accent)' }]));
     swTable(['Laps averaged', 'Detected (%)', 'Correct roller (%)', 'False alarms /100 laps', 'Time (min)'], ev.map(e => [e.N, e.det * 100, e.loc * 100, e.fa * 100, e.N * K.lapT / 60]));
