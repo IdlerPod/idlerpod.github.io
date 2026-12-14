@@ -1446,6 +1446,8 @@ function renderValidation() {
     'The whole chain on a real belt: no public in-belt dataset with labelled roller positions was found, so detection rates are simulation results, not measurements.',
     'Mounting is not solved: on the return run the belt’s outer face rides on the return rollers, and at the head pulley it passes the belt cleaner. Bortnowski et al. recorded only the carry run [4]. A real pod likely sits in a pocket in the top cover at the belt edge, as in-belt patents do; those knocks are not modelled.',
     'Decision time scales with belt length: 20 laps take 3.9 min on this rig but about 3.7 h on a 1 km belt at 3 m/s. That suits bearings, which wear over weeks, but not a roller that seizes within the hour.',
+    'Carry idlers come in sets of three, and a pod near the belt edge rolls over only the outer roller of each set. This simulator has one roller per station; covering the whole set needs a pod per roller line, or proof that the vibration carries across the belt.',
+    'False alarms scale with roller count: 593 healthy decisions on 8 rollers are about 4,700 roller checks with none, which bounds the rate below about 1 in 1,600 checks but no lower. A 2,600-roller belt may need a higher alarm level or more laps. A rolling average and several pods per belt keep decisions fast on long belts.',
     'Temperature drift, dust, belt splices and troughed (angled) idlers are not modelled.',
     'The end-drum wrap (v²/r) is checked against the sensor\u2019s limit on the Sensor page, but the simulated signal covers only the carry run, so the drum wrap never appears in the conveyor plots or the campaign.'].map(t => `<li>${esc(t)}</li>`).join('');
 }
