@@ -31,16 +31,17 @@
   .count { position:fixed; inset:0; display:none; place-items:center; background:rgba(24,32,42,.85); font:800 160px/1 system-ui, Arial, sans-serif; color:var(--amber); }
   .note { background:var(--panel); border-radius:10px; padding:12px 14px; color:var(--mute); font-size:15px; margin-top:14px; }
   .note b { color:var(--paper); }
+  .seg .en { font-size:13px; color:var(--mute); margin-top:6px; }
   #status { color:var(--amber); font-weight:600; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Record your part of the 2-minute video</h1>
-  <p class="lead">Pick your name, press <b>Record</b>, and read your highlighted lines when they light up. The footage plays silently so your voice stays in sync. At the end your recording downloads; send it to the team.</p>
+  <h1>Record the 2-minute narration</h1>
+  <p class="lead">Press <b>Record</b> and read each line when it turns amber. The footage plays silently so your voice stays in sync; the English line under each one is just for reference. At the end the recording downloads.</p>
   <div class="bar">
-    <label for="who">I am</label>
-    <select id="who"><option value="all">Everyone (one take)</option><option>Anas</option><option>Mohamed</option><option>Ahmed</option></select>
+    <label for="who">Narrator</label>
+    <select id="who"><option value="all">Anas (one take)</option></select>
     <button type="button" id="rehearse" class="go">Rehearse (no recording)</button>
     <button type="button" id="record" class="rec">Record</button>
     <button type="button" id="stop" disabled>Stop</button>
@@ -57,13 +58,13 @@
 </main>
 <div class="count" id="count">3</div>
 <script>
-const SCRIPT = [{"t0": 0, "t1": 18, "who": "Anas", "part": "The problem", "text": "Belt conveyors run on rollers called idlers, about two thousand six hundred per kilometre of conveyor. A failing roller gets loud and hot. Once it seizes, it can cut the belt or start a fire. Most plants still find them by walking the line and listening."}, {"t0": 18, "t1": 37, "who": "Anas", "part": "Our solution", "text": "Our solution is the Idler Pod, one sensor fixed to the belt. Every lap it rides over every roller, counts crossings to know where it is, and compares each roller with the rest. One pod covers a whole belt, in a cement plant, a mine or a food factory."}, {"t0": 37, "t1": 60, "who": "Mohamed", "part": "Sensing principle", "text": "Inside is a capacitive MEMS accelerometer: a tiny mass on springs between two plates. We designed it in our simulator, matched to the course's Sensor Lab Studio. A softer spring gives more signal, but it can't survive the bumps. So we chose one hundred newtons per metre, which meets all six requirements, then picked the ADXL1002 chip, with a third of the noise."}, {"t0": 60, "t1": 82, "who": "Mohamed", "part": "Implementation", "text": "Here is the pod on our simulated conveyor. Each spike is a roller crossing. Roller five has a bearing fault, and after twenty laps it stands above the alarm level. A seized roller goes quiet instead, so we added a spin check that notices when a roller stops turning."}, {"t0": 82, "t1": 102, "who": "Ahmed", "part": "Key results", "text": "We tested it in a validated simulation of nearly sixty-three thousand laps. After twenty laps of the belt, it found every bearing fault and ninety-seven and a half percent of seized rollers, always named the right roller, and raised no false alarms on healthy belts."}, {"t0": 102, "t1": 120, "who": "Ahmed", "part": "Industry relevance", "text": "Lightly braked rollers are still missed, so next we will record a real plant belt. For a plant, that means one pod per belt, and a roller number instead of a long walk. Try it at idlerpod dot github dot io."}];
+const SCRIPT = [{"t0": 0, "t1": 18, "who": "Anas", "part": "The problem", "text": "El conveyor belts mashya 3ala rollers esmaha idlers, ta2riban 2,600 roller f kol kilometre. Lama roller yebda2 y-fail, by3mel sot w yes5an, w lama y-seize momken ye2ta3 el belt aw y3mel fire. W la7ad delwa2ty ma3zam el plants betla2eeh b eno 7ad yemshy 3al line w yesma3.", "en": "Belt conveyors run on rollers called idlers, about two thousand six hundred per kilometre of conveyor. A failing roller gets loud and hot. Once it seizes, it can cut the belt or start a fire. Most plants still find them by walking the line and listening."}, {"t0": 18, "t1": 37, "who": "Anas", "part": "Our solution", "text": "El solution bta3etna heya el Idler Pod: sensor wa7ed metsabet 3al belt. Kol lap byemshy fo2 kol roller, by3ed el crossings 3shan ye3raf howa fein, w bey2aren kol roller bel ba2y. Pod wa7ed bey-cover el belt kollo, sawa2 f cement plant, mine, aw food factory.", "en": "Our solution is the Idler Pod, one sensor fixed to the belt. Every lap it rides over every roller, counts crossings to know where it is, and compares each roller with the rest. One pod covers a whole belt, in a cement plant, a mine or a food factory."}, {"t0": 37, "t1": 60, "who": "Anas", "part": "Sensing principle", "text": "Gowa el pod fe capacitive MEMS accelerometer: mass soghayara 3ala springs ben two plates. Law el spring softer, el signal byzeed, bas mesh hayest7mel el bumps. 3shan keda e5tarna 100 newton per metre, w de bet-meet el six requirements, w ba3d keda e5tarna el ADXL1002 chip, el noise bta3to telt el design bta3na.", "en": "Inside is a capacitive MEMS accelerometer: a tiny mass on springs between two plates. We designed it in our simulator, matched to the course's Sensor Lab Studio. A softer spring gives more signal, but it can't survive the bumps. So we chose one hundred newtons per metre, which meets all six requirements, then picked the ADXL1002 chip, with a third of the noise."}, {"t0": 60, "t1": 82, "who": "Anas", "part": "Implementation", "text": "Da el pod 3ala el simulated conveyor. Kol spike da roller crossing. Roller 5 feh bearing fault, w ba3d 20 laps bey3la fo2 el alarm level. El seized roller sotoh beyehda badal ma y3la, fa 7atena spin check byla7ez lama el roller ye2af.", "en": "Here is the pod on our simulated conveyor. Each spike is a roller crossing. Roller five has a bearing fault, and after twenty laps it stands above the alarm level. A seized roller goes quiet instead, so we added a spin check that notices when a roller stops turning."}, {"t0": 82, "t1": 102, "who": "Anas", "part": "Key results", "text": "3amalna test f validated simulation feha ta2riban 63 alf lap. Ba3d 20 laps, la2a kol el bearing faults w 97.5% mn el seized rollers, w dayman 7adad el roller el sa7, w mafeesh wala false alarm 3ala el healthy belts.", "en": "We tested it in a validated simulation of nearly sixty-three thousand laps. After twenty laps of the belt, it found every bearing fault and ninety-seven and a half percent of seized rollers, always named the right roller, and raised no false alarms on healthy belts."}, {"t0": 102, "t1": 120, "who": "Anas", "part": "Industry relevance", "text": "Lessa el lightly braked rollers mesh bnla2eehom, fa el 5atwa el gaya enena nesagel data mn belt 7a2e2y f plant. Bel nesba lel plant, da ma3nah pod wa7ed l kol belt, w roller number badal mashwar tawil. Gareb benafsak 3ala idlerpod dot github dot io.", "en": "Lightly braked rollers are still missed, so next we will record a real plant belt. For a plant, that means one pod per belt, and a roller number instead of a long walk. Try it at idlerpod dot github dot io."}];
 const v = document.getElementById('v'), segs = document.getElementById('segs'), who = document.getElementById('who');
 const clock = document.getElementById('clock'), status = document.getElementById('status'), count = document.getElementById('count');
 const recBtn = document.getElementById('record'), stopBtn = document.getElementById('stop'), rehBtn = document.getElementById('rehearse');
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function draw() {
-  segs.innerHTML = SCRIPT.map((s, i) => `<div class="seg" id="s${i}"><div class="meta">${fmt(s.t0)}–${fmt(s.t1)} · ${s.who} · ${s.part}</div><div class="txt">${s.text}</div></div>`).join('');
+  segs.innerHTML = SCRIPT.map((s, i) => `<div class="seg" id="s${i}"><div class="meta">${fmt(s.t0)}–${fmt(s.t1)} · ${s.who} · ${s.part}</div><div class="txt">${s.text}</div><div class="en">${s.en}</div></div>`).join('');
   mark();
 }
 function mark() {
@@ -89,7 +90,7 @@ recBtn.onclick = async () => {
   rec.onstop = () => { stream.getTracks().forEach(t => t.stop());
     const blob = new Blob(chunks, { type:rec.mimeType || 'audio/webm' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `narration_${who.value}.webm`; a.click();
-    status.textContent = `Saved narration_${who.value}.webm. Send it to the team.`; };
+    status.textContent = `Saved narration_${who.value}.webm. Send it to Claude.`; };
   await countdown();
   rec.start(); v.play(); status.textContent = 'Recording';
 };
