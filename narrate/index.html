@@ -32,6 +32,8 @@
   .note { background:var(--panel); border-radius:10px; padding:12px 14px; color:var(--mute); font-size:15px; margin-top:14px; }
   .note b { color:var(--paper); }
   .seg .en { font-size:13px; color:var(--mute); margin-top:6px; }
+  #take { margin-top:12px; display:grid; gap:10px; } #take audio { width:100%; }
+  #take .dl { display:block; text-align:center; padding:12px; border-radius:8px; background:var(--amber); color:var(--ink); font-weight:700; text-decoration:none; }
   #status { color:var(--amber); font-weight:600; }
 </style>
 </head>
@@ -51,6 +53,7 @@
     <div>
       <video id="v" src="footage.mp4" muted playsinline preload="auto"></video>
       <div class="clock" id="clock">0:00 <small>/ 2:00</small></div>
+      <div id="take"></div>
       <div class="note"><b>Tips.</b> Use a headset or sit close to the laptop mic in a quiet room. Wait for your line to turn amber before you speak, and stop when it ends. If you stumble, press Stop and record again: only your last full take matters.</div>
     </div>
     <div id="segs"></div>
@@ -87,10 +90,13 @@ recBtn.onclick = async () => {
   const type = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
   rec = new MediaRecorder(stream, type ? { mimeType:type } : {});
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const mime = rec.mimeType || 'audio/webm';
   rec.onstop = () => { stream.getTracks().forEach(t => t.stop());
-    const blob = new Blob(chunks, { type:rec.mimeType || 'audio/webm' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `narration_${who.value}.webm`; a.click();
-    status.textContent = `Saved narration_${who.value}.webm. Send it to Claude.`; };
+    const blob = new Blob(chunks, { type:mime }), url = URL.createObjectURL(blob), name = `narration_${who.value}.${mime.includes('mp4') ? 'm4a' : 'webm'}`;
+    // a visible player and download button, in case the browser blocks the automatic download
+    document.getElementById('take').innerHTML = `<audio controls src="${url}"></audio><a class="dl" href="${url}" download="${name}">Download ${name} (${(blob.size / 1e6).toFixed(1)} MB)</a>`;
+    status.textContent = 'Done. Check the take below, then download it and send it to Claude.';
+    try { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {} };
   await countdown();
   rec.start(); v.play(); status.textContent = 'Recording';
 };
