@@ -79,7 +79,7 @@ function mark() {
   clock.innerHTML = `${fmt(t)} <small>/ 2:00</small>`;
 }
 v.addEventListener('timeupdate', mark); who.addEventListener('change', mark);
-let rec = null, chunks = [], stream = null;
+let rec = null, chunks = [], stream = null, finish = null;
 async function countdown() { count.style.display = 'grid'; for (const n of [3, 2, 1]) { count.textContent = n; await new Promise(r => setTimeout(r, 800)); } count.style.display = 'none'; }
 function busy(on) { recBtn.disabled = on; rehBtn.disabled = on; who.disabled = on; stopBtn.disabled = !on; }
 rehBtn.onclick = async () => { busy(true); v.currentTime = 0; await countdown(); status.textContent = 'Rehearsing'; v.play(); };
@@ -91,16 +91,19 @@ recBtn.onclick = async () => {
   rec = new MediaRecorder(stream, type ? { mimeType:type } : {});
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const mime = rec.mimeType || 'audio/webm';
-  rec.onstop = () => { stream.getTracks().forEach(t => t.stop());
+  let saved = false;
+  finish = () => { if (saved) return; saved = true; try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     const blob = new Blob(chunks, { type:mime }), url = URL.createObjectURL(blob), name = `narration_${who.value}.${mime.includes('mp4') ? 'm4a' : 'webm'}`;
     // a visible player and download button, in case the browser blocks the automatic download
     document.getElementById('take').innerHTML = `<audio controls src="${url}"></audio><a class="dl" href="${url}" download="${name}">Download ${name} (${(blob.size / 1e6).toFixed(1)} MB)</a>`;
     status.textContent = 'Done. Check the take below, then download it and send it to Claude.';
     try { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {} };
+  rec.onstop = finish;
   await countdown();
-  rec.start(); v.play(); status.textContent = 'Recording';
+  rec.start(1000); v.play(); status.textContent = 'Recording';
 };
-function stop() { v.pause(); if (rec && rec.state === 'recording') rec.stop(); else status.textContent = ''; rec = null; busy(false); }
+// saves the take even if the browser never fires the recorder's stop event (chunks arrive every second)
+function stop() { v.pause(); if (rec && rec.state === 'recording') { try { rec.requestData(); rec.stop(); } catch (e) {} setTimeout(() => finish && finish(), 1500); } else status.textContent = ''; rec = null; busy(false); }
 stopBtn.onclick = stop; v.addEventListener('ended', stop);
 draw();
 </script>
